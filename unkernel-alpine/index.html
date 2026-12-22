@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+<style>
+  html,body{margin:0;padding:0;background:#111;height:100%;}
+  #wrap{max-width:900px;height:80vh;margin:4vh auto;padding:12px;box-sizing:border-box;border-radius:8px;overflow:hidden;background:#000;box-shadow:0 4px 20px rgba(0,0,0,.5);}
+  #term{width:100%;height:100%;}
+</style></head><body>
+<div id="wrap"><div id="term"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+<script type="module">
+const { createKernel } = await import("./web.mjs");
+const term = new Terminal({ cursorBlink: true, fontSize: 14 });
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open(document.getElementById("term"));
+fit.fit();
+window.addEventListener("resize", () => fit.fit());
+const vm = await createKernel({ distro: "./alpine.erofs" });
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+vm.onOutput((b) => term.write(dec.decode(b, { stream: true })));
+term.onData((d) => vm.write(enc.encode(d)));
+</script></body></html>
