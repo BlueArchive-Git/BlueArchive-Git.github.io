@@ -42,7 +42,7 @@ term.open(document.getElementById('term'));
 fit.fit();
 addEventListener('resize', () => setTimeout(() => fit.fit(), 50));
 
-const { createKernel } = await import('./web.mjs');
+const { createKernel } = await import('./node_modules/unkernel/dist/web.mjs');
 const vm = await createKernel({ distro: './alpine.erofs' });
 const enc = new TextEncoder();
 const dec = new TextDecoder();
