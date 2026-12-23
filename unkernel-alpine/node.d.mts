@@ -160,7 +160,7 @@ export declare function directBackend(): NetBackend;
  * The bundled kernel: vmlinux32.wasm with the base initramfs, its command
  * line, the data disk template and the patch to the SMP kernel in custom
  * sections. In a source checkout this resolves (through a symlink) to
- * vendor/build/bundle/unkernel.wasm.
+ * vendor/build/bundle/unkernel.bin.
  */
 export declare const bundledKernelUrl: URL;
 /**
