@@ -8,15 +8,40 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #fff; }
-  #term { width: 100vw; height: 40vh; background: #000; padding: 4px 6px; }
-  .keys { display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; background: #fff; }
-  .keys button { flex: 0 0 auto; min-width: 44px; height: 34px; padding: 0 10px; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; color: #111; font: 13px ui-monospace, monospace; cursor: pointer; }
+  #term {
+    width: 100vw;
+    height: 40vh;
+    background: #000;
+    padding: 4px 6px;
+  }
+  .keys {
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    overflow-x: auto;
+    background: #fff;
+  }
+  .keys button {
+    flex: 0 0 auto;
+    min-width: 44px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #f7f7f7;
+    color: #111;
+    font: 13px ui-monospace, monospace;
+    cursor: pointer;
+  }
   .keys button:active { background: #e5e5e5; }
-  @media (max-width: 600px) { #term { height: 36vh; } }
+  @media (max-width: 600px) {
+    #term { height: 36vh; }
+  }
 </style>
 </head>
 <body>
 <div id="term"></div>
+
 <div class="keys" id="keys">
   <button data-codes="27">Esc</button>
   <button data-codes="9">Tab</button>
@@ -32,8 +57,22 @@
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
 <script type="module">
+// 拦截 fetch，强制 wasm 请求不压缩
+const origFetch = window.fetch;
+window.fetch = (url, opts = {}) => {
+  if (String(url).includes('.wasm')) {
+    const headers = new Headers(opts.headers || {});
+    headers.set('Accept-Encoding', 'identity');
+    opts = { ...opts, headers };
+  }
+  return origFetch(url, opts);
+};
+
 const term = new Terminal({
-  cursorBlink: true, fontSize: 10, lineHeight: 1.05, letterSpacing: 0,
+  cursorBlink: true,
+  fontSize: 10,
+  lineHeight: 1.05,
+  letterSpacing: 0,
   theme: { background: '#000000', foreground: '#ffffff', cursor: '#ffffff' }
 });
 const fit = new FitAddon.FitAddon();
@@ -42,28 +81,21 @@ term.open(document.getElementById('term'));
 fit.fit();
 addEventListener('resize', () => setTimeout(() => fit.fit(), 50));
 
-try {
-  const { createKernel } = await import('./web.mjs');
-  const vm = await createKernel({
-    distro: './alpine.erofs',
-    ignoreValidator: true
-  });
-  const enc = new TextEncoder();
-  const dec = new TextDecoder();
-  vm.onOutput((b) => term.write(dec.decode(b, { stream: true })));
-  term.onData((d) => vm.write(enc.encode(d)));
+const { createKernel } = await import('./web.mjs');
+const vm = await createKernel({ distro: './alpine.erofs' });
+const enc = new TextEncoder();
+const dec = new TextDecoder();
 
-  document.getElementById('keys').addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    vm.write(new Uint8Array(btn.dataset.codes.split(',').map(Number)));
-    term.focus();
-  });
+vm.onOutput((b) => term.write(dec.decode(b, { stream: true })));
+term.onData((d) => vm.write(enc.encode(d)));
+
+document.getElementById('keys').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  vm.write(new Uint8Array(btn.dataset.codes.split(',').map(Number)));
   term.focus();
-} catch (e) {
-  term.writeln('\r\nERR: ' + (e?.message || e));
-  console.error(e);
-}
+});
+term.focus();
 </script>
 </body>
 </html>
